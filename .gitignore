@@ -1,0 +1,48 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Output of build tools
+/bin/
+/build/
+/dist/
+
+# Dependency directories (vendor dirs except for Go modules)
+/vendor/
+
+# Go workspace file
+go.work
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE/editor configuration
+.vscode/
+.idea/
+/*.code-workspace
+
+# Logs
+*.log
+
+# Env files
+.env
+.env.*
+
+# Coverage files
+coverage.out
+cover.out
+
+# Application files
+*.local
+*.swp
+*.swo
+# Ignore test results/results/ directory (if created)
+results/
+# Ignore by-products generated during development
+*.bak
