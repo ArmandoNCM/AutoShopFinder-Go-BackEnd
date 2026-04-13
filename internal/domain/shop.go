@@ -1,6 +1,6 @@
 package domain
 
-// AutoShopSearchItem matches the JSON shape from Express autoShops.js.
+// AutoShopSearchItem is the JSON shape for GET /auto-shops/search results.
 type AutoShopSearchItem struct {
 	Name           string       `json:"name"`
 	ImageURL       string       `json:"image_url"`
@@ -8,7 +8,7 @@ type AutoShopSearchItem struct {
 	Coordinates    Coordinates  `json:"coordinates"`
 	Rating         float64      `json:"rating"`
 	PaymentMethods []IDName     `json:"payment_methods"`
-	Brand          *Brand       `json:"brand"`
+	Brands         []Brand      `json:"brands"`
 	PriceTier      int          `json:"price_tier"`
 }
 

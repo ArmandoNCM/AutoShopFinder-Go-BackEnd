@@ -16,7 +16,7 @@ type SearchFilters struct {
 
 // ShopRepository loads shop search data from MySQL.
 type ShopRepository interface {
-	Search(ctx context.Context, f SearchFilters) ([]ShopRecord, []ShopLinkedName, []ShopLinkedName, error)
+	Search(ctx context.Context, f SearchFilters) ([]ShopRecord, []ShopLinkedName, []ShopLinkedName, []ShopLinkedName, error)
 }
 
 type mysqlShopRepository struct {
@@ -35,8 +35,6 @@ type ShopRecord struct {
 	PriceTier int
 	Latitude  float64
 	Longitude float64
-	BrandID   sql.NullString
-	BrandName sql.NullString
 }
 
 type ShopLinkedName struct {
@@ -45,7 +43,7 @@ type ShopLinkedName struct {
 	Name   string
 }
 
-func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]ShopRecord, []ShopLinkedName, []ShopLinkedName, error) {
+func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]ShopRecord, []ShopLinkedName, []ShopLinkedName, []ShopLinkedName, error) {
 	var conditions []string
 	var params []any
 
@@ -58,7 +56,12 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
 
 	if f.Brand != nil && strings.TrimSpace(*f.Brand) != "" {
 		b := strings.TrimSpace(*f.Brand)
-		conditions = append(conditions, "(LOWER(b.id) = LOWER(?) OR LOWER(b.name) = LOWER(?))")
+		conditions = append(conditions, `EXISTS (
+          SELECT 1 FROM auto_shop_brand sb
+          INNER JOIN brand b ON b.id = sb.brand_id
+          WHERE sb.auto_shop_id = s.id
+            AND (LOWER(b.id) = LOWER(?) OR LOWER(b.name) = LOWER(?))
+        )`)
 		params = append(params, b, b)
 	}
 
@@ -92,18 +95,15 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
         s.rating,
         s.price_tier,
         s.latitude,
-        s.longitude,
-        s.brand_id,
-        b.name AS brand_name
+        s.longitude
       FROM auto_shop s
-      LEFT JOIN brand b ON b.id = s.brand_id
       ` + whereSQL + `
       ORDER BY s.id
     `
 
 	rows, err := r.db.QueryContext(ctx, mainQuery, params...)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer rows.Close()
 
@@ -118,19 +118,17 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
 			&rec.PriceTier,
 			&rec.Latitude,
 			&rec.Longitude,
-			&rec.BrandID,
-			&rec.BrandName,
 		); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		shops = append(shops, rec)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 
 	if len(shops) == 0 {
-		return shops, nil, nil, nil
+		return shops, nil, nil, nil, nil
 	}
 
 	placeholders := strings.Repeat("?,", len(shops))
@@ -149,7 +147,7 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
     `
 	catRows, err := r.db.QueryContext(ctx, catQuery, inArgs...)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer catRows.Close()
 
@@ -157,12 +155,12 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
 	for catRows.Next() {
 		var ln ShopLinkedName
 		if err := catRows.Scan(&ln.ShopID, &ln.ID, &ln.Name); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		cats = append(cats, ln)
 	}
 	if err := catRows.Err(); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 
 	pmQuery := `
@@ -174,7 +172,7 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
     `
 	pmRows, err := r.db.QueryContext(ctx, pmQuery, inArgs...)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	defer pmRows.Close()
 
@@ -182,13 +180,38 @@ func (r *mysqlShopRepository) Search(ctx context.Context, f SearchFilters) ([]Sh
 	for pmRows.Next() {
 		var ln ShopLinkedName
 		if err := pmRows.Scan(&ln.ShopID, &ln.ID, &ln.Name); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		pms = append(pms, ln)
 	}
 	if err := pmRows.Err(); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 
-	return shops, cats, pms, nil
+	brandQuery := `
+      SELECT ab.auto_shop_id AS shop_id, b.id, b.name
+      FROM auto_shop_brand ab
+      INNER JOIN brand b ON b.id = ab.brand_id
+      WHERE ab.auto_shop_id IN (` + placeholders + `)
+      ORDER BY b.id
+    `
+	brandRows, err := r.db.QueryContext(ctx, brandQuery, inArgs...)
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+	defer brandRows.Close()
+
+	var brands []ShopLinkedName
+	for brandRows.Next() {
+		var ln ShopLinkedName
+		if err := brandRows.Scan(&ln.ShopID, &ln.ID, &ln.Name); err != nil {
+			return nil, nil, nil, nil, err
+		}
+		brands = append(brands, ln)
+	}
+	if err := brandRows.Err(); err != nil {
+		return nil, nil, nil, nil, err
+	}
+
+	return shops, cats, pms, brands, nil
 }
