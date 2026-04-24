@@ -29,10 +29,37 @@ func main() {
 	}
 	defer database.Close()
 
-	repo := repository.NewShopRepository(database)
-	svc := service.NewShopSearchService(repo)
-	autoShops := handler.NewAutoShopsHandler(svc)
-	router := httpserver.NewRouter(autoShops)
+	shopRepo := repository.NewShopRepository(database)
+	shopSvc := service.NewShopSearchService(shopRepo)
+	autoShops := handler.NewAutoShopsHandler(shopSvc)
+
+	userRepo := repository.NewUserRepository()
+	brandRepo := repository.NewBrandRepository()
+	vehRepo := repository.NewVehicleRepository()
+	towRepo := repository.NewTowRepository()
+
+	authSvc := service.NewAuthService(database, userRepo, cfg)
+	userSvc := service.NewUserService(database, userRepo, cfg)
+	vehSvc := service.NewVehicleService(database, vehRepo, brandRepo)
+	towSvc := service.NewTowService(database, towRepo, vehRepo, userRepo)
+	hookSvc := service.NewHookTowService(database, towRepo)
+
+	deps := httpserver.Deps{
+		Config:    cfg,
+		AutoShops: autoShops,
+		Auth:      handler.NewAuthHandler(authSvc),
+		Users:     handler.NewUsersHandler(userSvc),
+		Vehicles:  handler.NewVehiclesHandler(vehSvc),
+		Brands:    handler.NewBrandsHandler(database, brandRepo),
+		Tow:       handler.NewTowRequestsHandler(towSvc),
+		HookTow:   handler.NewHookTowHandler(hookSvc),
+	}
+
+	if cfg.JWTSecret == "" {
+		log.Print("warning: JWT_SECRET is empty; user auth routes will fail token issuance/validation")
+	}
+
+	router := httpserver.NewRouter(deps)
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	log.Printf("Server listening on http://localhost%s", addr)
