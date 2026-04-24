@@ -4,6 +4,15 @@
 USE auto_shop_finder;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DELETE FROM vehicle_insurance_annex LIMIT 999999;
+DELETE FROM vehicle_inspection_annex LIMIT 999999;
+DELETE FROM vehicle_insurance LIMIT 999999;
+DELETE FROM vehicle_inspection LIMIT 999999;
+DELETE FROM tow_truck_request LIMIT 999999;
+DELETE FROM vehicle LIMIT 999999;
+DELETE FROM phone_verification_challenge LIMIT 999999;
+DELETE FROM app_user LIMIT 999999;
+DELETE FROM tow_truck_driver LIMIT 999999;
 DELETE FROM auto_shop_payment_method LIMIT 999999;
 DELETE FROM auto_shop_category LIMIT 999999;
 DELETE FROM auto_shop_brand LIMIT 999999;
@@ -195,3 +204,254 @@ INSERT INTO auto_shop_payment_method (auto_shop_id, payment_method_id) VALUES
   (33, 'CASH'),
   (34, 'CASH'), (34, 'CREDIT CARD'), (34, 'DEBIT_CARD'), (34, 'BANK_TRANSFER'),
   (35, 'CASH'), (35, 'CREDIT CARD'), (35, 'APPLE_PAY');
+
+-- ---------------------------------------------------------------------------
+-- AutoShopFinder: users, vehicles, inspection/insurance, tow (dev mock)
+-- ---------------------------------------------------------------------------
+
+INSERT INTO app_user (
+  id,
+  google_sub,
+  apple_sub,
+  `email`,
+  display_name,
+  phone_e164,
+  phone_verified_at,
+  created_at,
+  updated_at
+) VALUES
+  (
+    1,
+    'google|mock_subject_alex',
+    'apple|mock_subject_alex',
+    'alex@example.com',
+    'Alex Driver',
+    '+15551230001',
+    '2026-01-15 10:00:00.000000',
+    '2026-01-10 08:00:00.000000',
+    '2026-01-15 10:00:00.000000'
+  ),
+  (
+    2,
+    'google|mock_subject_carol',
+    NULL,
+    'carol@example.com',
+    'Carol Commuter',
+    NULL,
+    NULL,
+    '2026-01-12 09:00:00.000000',
+    '2026-01-12 09:00:00.000000'
+  );
+
+INSERT INTO tow_truck_driver (id, display_name, phone_e164, created_at) VALUES
+  (1, 'Pat TowPro', '+15559876543', '2026-01-01 00:00:00.000000');
+
+INSERT INTO vehicle (
+  id,
+  user_id,
+  brand_id,
+  model_name,
+  model_year,
+  vehicle_type,
+  license_plate,
+  vin,
+  engine_serial,
+  created_at,
+  deleted_at
+) VALUES
+  (
+    1,
+    1,
+    'TOYOTA',
+    'Camry',
+    2022,
+    'SEDAN',
+    'ABC-1234',
+    NULL,
+    NULL,
+    '2026-01-11 12:00:00.000000',
+    NULL
+  ),
+  (
+    2,
+    2,
+    'HONDA',
+    'Civic',
+    2019,
+    'HATCHBACK',
+    'XYZ-9876',
+    '1HGBH41JXMN109186',
+    NULL,
+    '2026-01-13 14:00:00.000000',
+    NULL
+  );
+
+INSERT INTO vehicle_inspection (
+  id,
+  vehicle_id,
+  issued_date,
+  expiration_date,
+  deleted_at,
+  created_at
+) VALUES
+  (1, 1, '2025-06-01', '2026-05-31', NULL, '2026-01-11 12:05:00.000000');
+
+-- Minimal PDF header bytes for dev-only annex content (not a full valid file).
+INSERT INTO vehicle_inspection_annex (
+  id,
+  inspection_id,
+  mime_type,
+  content,
+  original_filename,
+  deleted_at,
+  created_at
+) VALUES
+  (
+    1,
+    1,
+    'application/pdf',
+    X'255044462D312E340A2520504446206D6F636B0A',
+    'inspection-mock.pdf',
+    NULL,
+    '2026-01-11 12:06:00.000000'
+  );
+
+INSERT INTO vehicle_insurance (
+  id,
+  vehicle_id,
+  issued_date,
+  validity_start,
+  expiration_date,
+  policy_id,
+  deleted_at,
+  created_at
+) VALUES
+  (
+    1,
+    1,
+    '2025-12-01',
+    '2026-01-01',
+    '2026-12-31',
+    'POL-MOCK-001',
+    NULL,
+    '2026-01-11 12:07:00.000000'
+  ),
+  (
+    2,
+    1,
+    '2024-01-01',
+    '2024-01-01',
+    '2024-12-31',
+    'POL-OLD-RETIRED',
+    '2026-01-11 12:08:00.000000',
+    '2026-01-11 12:08:00.000000'
+  );
+
+INSERT INTO vehicle_insurance_annex (
+  id,
+  insurance_id,
+  mime_type,
+  content,
+  original_filename,
+  deleted_at,
+  created_at
+) VALUES
+  (
+    1,
+    1,
+    'image/png',
+    X'89504E470D0A1A0A0000000D49484452',
+    'insurance-card-mock.png',
+    NULL,
+    '2026-01-11 12:09:00.000000'
+  );
+
+INSERT INTO tow_truck_request (
+  id,
+  user_id,
+  vehicle_id,
+  snapshot_brand_id,
+  snapshot_brand_name,
+  snapshot_model_name,
+  snapshot_model_year,
+  snapshot_vehicle_type,
+  snapshot_license_plate,
+  snapshot_vin,
+  pickup_latitude,
+  pickup_longitude,
+  request_phone_e164,
+  status,
+  accepted_at,
+  accepted_by_driver_id,
+  created_at,
+  updated_at
+) VALUES
+  (
+    1,
+    1,
+    1,
+    'TOYOTA',
+    'Toyota',
+    'Camry',
+    2022,
+    'SEDAN',
+    'ABC-1234',
+    NULL,
+    4.05,
+    72.10,
+    '+15551230001',
+    'OPEN',
+    NULL,
+    NULL,
+    '2026-01-20 16:00:00.000000',
+    '2026-01-20 16:00:00.000000'
+  ),
+  (
+    2,
+    1,
+    1,
+    'TOYOTA',
+    'Toyota',
+    'Camry',
+    2022,
+    'SEDAN',
+    'ABC-1234',
+    NULL,
+    4.06,
+    72.11,
+    '+15551230001',
+    'ACCEPTED',
+    '2026-01-20 17:30:00.000000',
+    1,
+    '2026-01-20 16:30:00.000000',
+    '2026-01-20 17:30:00.000000'
+  );
+
+INSERT INTO phone_verification_challenge (
+  id,
+  user_id,
+  phone_e164,
+  otp_code_hash,
+  expires_at,
+  consumed_at,
+  created_at
+) VALUES
+  (
+    1,
+    2,
+    '+15557654321',
+    UNHEX(REPEAT('AB', 32)),
+    '2026-12-31 23:59:59.000000',
+    NULL,
+    '2026-01-14 11:00:00.000000'
+  );
+
+ALTER TABLE app_user AUTO_INCREMENT = 3;
+ALTER TABLE tow_truck_driver AUTO_INCREMENT = 2;
+ALTER TABLE vehicle AUTO_INCREMENT = 3;
+ALTER TABLE vehicle_inspection AUTO_INCREMENT = 2;
+ALTER TABLE vehicle_inspection_annex AUTO_INCREMENT = 2;
+ALTER TABLE vehicle_insurance AUTO_INCREMENT = 3;
+ALTER TABLE vehicle_insurance_annex AUTO_INCREMENT = 2;
+ALTER TABLE tow_truck_request AUTO_INCREMENT = 3;
+ALTER TABLE phone_verification_challenge AUTO_INCREMENT = 2;
